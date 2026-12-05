@@ -7,7 +7,7 @@ component=${1:-"$root/echo-provider.wasm"}
 core="$root/target/wasm32-unknown-unknown/release/dekopon_echo_provider.wasm"
 rust_toolchain=1.98.1
 required_rustc='rustc 1.98.1 (48a229cea 2026-09-01)'
-required_wasm_tools='wasm-tools 1.259.0'
+required_wasm_tools='wasm-tools 1.264.0'
 
 # shellcheck source=lib-sha256.sh
 # The source path is rooted above, not relative to the caller.

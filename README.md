@@ -46,7 +46,7 @@ use the checkout's ordinary `target/` and global Cargo/sccache configuration.
 ```console
 rustup toolchain install 1.98.1 --profile minimal --component clippy --component rustfmt
 rustup target add wasm32-unknown-unknown --toolchain 1.98.1
-cargo +1.98.1 install wasm-tools --version 1.259.0 --locked
+cargo +1.98.1 install wasm-tools --version 1.264.0 --locked
 cargo +1.98.1 install wasmtime-cli --version 48.0.2 --locked
 ./scripts/validate.sh
 ./scripts/reproducible-build.sh
