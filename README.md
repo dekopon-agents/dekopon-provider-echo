@@ -27,7 +27,7 @@ no `latest` tag is published.
 
 ```console
 sha256sum --check echo-provider.wasm.sha256
-oras pull ghcr.io/dekopon-agents/provider-echo:0.2.0
+oras pull ghcr.io/dekopon-agents/provider-echo:0.2.1
 ```
 
 Point a Dekopon broker at the component to serve it. To drive it directly — the same Wasmtime host

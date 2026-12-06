@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 - 2026-12-06
+
+- Build components with wasm-tools 1.264.0 and update the Wasmtime test runtime to 48.0.11.
+
 ## 0.2.0 - Unreleased
 
 - Move to the Dekopon 0.13.0 provider SDK and testkit, and to the `dekopon:provider@0.3.0` WIT
