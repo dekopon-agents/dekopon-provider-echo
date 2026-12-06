@@ -66,10 +66,10 @@ def main() -> None:
         "metadata": {
             "component": {
                 "type": "application",
-                "bom-ref": "pkg:cargo/dekopon-echo-provider@0.2.0",
+                "bom-ref": "pkg:cargo/dekopon-echo-provider@0.2.1",
                 "name": "dekopon-echo-provider",
-                "version": "0.2.0",
-                "purl": "pkg:cargo/dekopon-echo-provider@0.2.0",
+                "version": "0.2.1",
+                "purl": "pkg:cargo/dekopon-echo-provider@0.2.1",
             },
             "properties": [
                 {"name": "dekopon.target", "value": "wasm32-unknown-unknown"},
