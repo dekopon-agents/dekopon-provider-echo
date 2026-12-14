@@ -20,8 +20,8 @@ require_locked() {
 
 require_locked dekopon-provider-sdk 0.13.0
 require_locked dekopon-provider-sdk-testkit 0.13.0
-require_locked serde 1.0.229
-require_locked serde_json 1.0.151
+require_locked serde 1.0.230
+require_locked serde_json 1.0.157
 require_locked foldhash 0.2.0
 require_locked unicode-ident 1.0.24
 

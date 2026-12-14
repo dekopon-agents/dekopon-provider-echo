@@ -21,7 +21,7 @@ assert_exact() {
 }
 assert_exact dekopon-provider-sdk 0.13.0
 assert_exact dekopon-provider-sdk-testkit 0.13.0
-assert_exact serde_json 1.0.151
+assert_exact serde_json 1.0.157
 assert_exact tokio 1.54.1
 
 cargo tree --locked --manifest-path "$root/Cargo.toml" \
@@ -29,7 +29,7 @@ cargo tree --locked --manifest-path "$root/Cargo.toml" \
   LC_ALL=C sort -u >"$tree"
 for required in \
   'dekopon-provider-sdk v0.13.0' \
-  'serde_json v1.0.151'; do
+  'serde_json v1.0.157'; do
   grep -Fxq "$required" "$tree" || {
     echo "error: component graph omits $required" >&2
     exit 1
