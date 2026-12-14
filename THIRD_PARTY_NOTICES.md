@@ -22,7 +22,7 @@ component-target dependency-tree and decoded-WIT gates enforce that distinction.
 
 ## Serialization and supporting crates
 
-The component directly pins `serde_json 1.0.151`. Its component graph also includes
+The component directly pins `serde_json 1.0.157`. Its component graph also includes
 `serde 1.0.229`, `foldhash 0.2.0`, `unicode-ident 1.0.24`, and other exact transitive packages.
 These are permissively licensed under the allowlist in `deny.toml`, including MIT, Apache-2.0,
 Unicode-3.0, Unlicense, and Zlib. Complete project MIT and Apache-2.0 texts are adjacent source

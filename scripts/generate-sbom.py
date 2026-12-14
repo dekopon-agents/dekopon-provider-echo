@@ -79,7 +79,7 @@ def main() -> None:
         "components": components,
     }
     names = {(item["name"], item["version"]) for item in components}
-    if ("dekopon-provider-sdk", "0.13.0") not in names or ("serde_json", "1.0.151") not in names:
+    if ("dekopon-provider-sdk", "0.13.0") not in names or ("serde_json", "1.0.157") not in names:
         fail("SBOM omits exact direct shipped dependencies")
     for forbidden in ("dekopon-provider-sdk-testkit", "tokio", "dekopon-provider-http", "dekopon-provider-storage"):
         if any(item["name"] == forbidden for item in components):
