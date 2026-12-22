@@ -5,9 +5,9 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 component=${1:-"$root/echo-provider.wasm"}
 [[ -f "$component" ]] || { echo "error: missing $component" >&2; exit 1; }
 case $(wasmtime --version) in
-  "wasmtime 48.0.11"|"wasmtime 48.0.11 ("*")") ;;
+  "wasmtime 48.0.12"|"wasmtime 48.0.12 ("*")") ;;
   *)
-    echo "error: wasmtime 48.0.11 is required" >&2
+    echo "error: wasmtime 48.0.12 is required" >&2
     exit 1
     ;;
 esac
