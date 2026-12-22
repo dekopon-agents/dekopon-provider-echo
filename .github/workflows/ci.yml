@@ -17,7 +17,7 @@ env:
   PROVIDER_RUST_TOOLCHAIN: "1.98.1"
   WASM_TOOLS_VERSION: "1.264.0"
   CARGO_DENY_VERSION: "0.20.2"
-  WASMTIME_VERSION: "48.0.11"
+  WASMTIME_VERSION: "48.0.12"
   ACTIONLINT_VERSION: "1.7.12"
   ACTIONLINT_LINUX_AMD64_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
 
@@ -111,6 +111,13 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+      - name: Upload the component for size measurement
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: echo-provider.wasm
+          path: dist/echo-provider.wasm
+          if-no-files-found: error
+          retention-days: 14
 
   reproducible:
     name: two clean pinned builds are byte-identical
@@ -132,3 +139,9 @@ jobs:
             --version "$WASM_TOOLS_VERSION" --locked
       - name: Build two clean source snapshots and compare core/component bytes
         run: ./scripts/reproducible-build.sh
+
+  measure:
+    needs: component
+    uses: dekopon-agents/provider-workflows/.github/workflows/size-measure.yml@669ad6b7f083a1ec929af387706ba24f1ad4a3db
+    with:
+      kind: provider
