@@ -30,14 +30,20 @@ linear-memory, fuel, and deadline limits. The tested release profile uses 1 MiB 
 
 `Cargo.lock` fixes registry versions/checksums; direct SDK, Serde JSON, testkit, and Tokio versions
 are exact. `cargo-deny` denies git/unknown registries, disallowed licenses, advisories, yanked
-crates, and wildcard direct dependencies. CI rejects tracked Wasm, decodes exact WIT/imports, runs
-native/component/host/resource tests, verifies embedded notices, and compares two clean builds.
-Every third-party Action is full-commit-SHA pinned.
+crates, and wildcard direct dependencies.
 
-The release workflow accepts only an annotated `v<version>` at current `main` whose version equals
-the one `cargo metadata` reports, rebuilds and attests Actions-owned bytes, creates one run-owned
-draft with exactly two assets, and publishes the same Wasm as one `application/wasm` layer at only
-`ghcr.io/dekopon-agents/provider-echo:<version>`. A version already carrying that tag stops the
-release. It anonymously verifies bytes and provenance before finalizing the captured release as the
-last mutation. Failure cleanup uses captured immutable release/package identities and refuses to
-delete anything it cannot prove belongs to the run.
+CI and releases run the workflows in
+[`provider-workflows`](https://github.com/dekopon-agents/provider-workflows), which this
+repository's callers follow at `@main`. Both check formatting, dependency policy and lints, build
+the component, and run the native and broker tests against it.
+
+A release starts from an annotated `v<version>` tag whose commit is in `main`'s history and whose
+version equals the one `cargo metadata` reports. It publishes three assets, `echo-provider.wasm`,
+`echo-provider.wasm.sha256` and the SBOM `echo-provider.cdx.json`, attests the component and the
+SBOM, and pushes the same Wasm as the one `application/wasm` layer of
+`ghcr.io/dekopon-agents/provider-echo:<version>`. A tag that already has a published release stops
+the run. After publication it downloads the assets without credentials and verifies their checksum
+and attestations.
+
+Releases 0.1.0 to 0.2.1 came from this repository's own earlier workflow and carry two assets,
+without an SBOM.

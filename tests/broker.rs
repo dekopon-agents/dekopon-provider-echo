@@ -10,8 +10,18 @@ const RELEASE_FUEL: u64 = 50_000_000;
 const MAX_INPUT_BYTES: usize = 1_048_576;
 const MAX_OUTPUT_BYTES: usize = 1_048_576;
 
-fn component() -> Option<PathBuf> {
-    std::env::var_os("DEKOPON_ECHO_COMPONENT").map(PathBuf::from)
+/// The built component. A missing one fails the test: skipping would report a pass nothing ran.
+fn component() -> PathBuf {
+    std::env::var_os("DEKOPON_PROVIDER_COMPONENT")
+        .map(PathBuf::from)
+        .expect(
+            "DEKOPON_PROVIDER_COMPONENT is not set. With \
+             https://github.com/dekopon-agents/provider-workflows cloned next to this repository, \
+             build the component and pass its path:\n\
+             \n    ../provider-workflows/build.sh\
+             \n    DEKOPON_PROVIDER_COMPONENT=\"$PWD/echo-provider.wasm\" \
+             cargo test --locked --workspace\n",
+        )
 }
 
 fn cache_directory() -> Result<PathBuf, std::io::Error> {
@@ -53,16 +63,13 @@ fn host_failure(error: &FakeBrokerError) -> &BrokerHostError {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn broker_invokes_every_capability_concurrently_without_imports()
 -> Result<(), Box<dyn std::error::Error>> {
-    let Some(component) = component() else {
-        return Ok(());
-    };
     let defaults = BrokerHostLimits::default();
     assert_eq!(defaults.max_memory_bytes, 64 * 1024 * 1024);
     assert_eq!(defaults.max_input_bytes, MAX_INPUT_BYTES);
     assert_eq!(defaults.max_output_bytes, MAX_OUTPUT_BYTES);
     assert_eq!(defaults.max_timeout.as_secs(), 30);
 
-    let broker = broker(component, RELEASE_FUEL).await?;
+    let broker = broker(component(), RELEASE_FUEL).await?;
 
     // The host also bounds the aggregate of all live stores, at 256 MiB, so the exact release
     // per-invocation ceiling of 64 MiB admits four concurrent invocations and refuses the fifth.
@@ -116,10 +123,7 @@ async fn broker_invokes_every_capability_concurrently_without_imports()
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn release_host_ceilings_bound_wire_input_and_provider_output()
 -> Result<(), Box<dyn std::error::Error>> {
-    let Some(component) = component() else {
-        return Ok(());
-    };
-    let broker = broker(component.clone(), RELEASE_FUEL).await?;
+    let broker = broker(component(), RELEASE_FUEL).await?;
 
     // Just under the 1 MiB wire ceiling: the round trip has to succeed, in and out.
     let near_limit = json!({"data": "x".repeat(900_000)});
@@ -165,12 +169,9 @@ async fn release_host_ceilings_bound_wire_input_and_provider_output()
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn output_expansion_past_one_mebibyte_is_refused_with_fuel_to_spare()
 -> Result<(), Box<dyn std::error::Error>> {
-    let Some(component) = component() else {
-        return Ok(());
-    };
     // Isolate the 1 MiB output ceiling from the separate 50M release fuel ceiling: this expansion
     // needs extra fuel to finish producing the response the host then rejects.
-    let broker = broker(component, 500_000_000).await?;
+    let broker = broker(component(), 500_000_000).await?;
 
     // Lowercasing U+0130 expands its two-byte UTF-8 input to three bytes (i plus combining dot).
     let input = json!({"message": "İ".repeat(400_000)});
@@ -193,10 +194,7 @@ async fn output_expansion_past_one_mebibyte_is_refused_with_fuel_to_spare()
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_component_declares_no_command_words() -> Result<(), Box<dyn std::error::Error>> {
-    let Some(component) = component() else {
-        return Ok(());
-    };
-    let broker = broker(component, RELEASE_FUEL).await?;
+    let broker = broker(component(), RELEASE_FUEL).await?;
     assert_eq!(broker.registry().command_words(), Vec::<String>::new());
     // `echo.echo` returns any semantic JSON value unchanged, including the ones a schema with
     // `additionalProperties: true` still admits.

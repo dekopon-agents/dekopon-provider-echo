@@ -16,7 +16,11 @@ This repository extracts the Dekopon echo example from
 
 The five capability implementations, manifest values, errors, and Unicode scalar/case semantics are
 preserved. Standalone changes are packaging and assurance changes: exact crates.io pins, expanded
-independent tests, deterministic build/release scripts, embedded distribution notices, and
-caller-owned WIT. The source example's unused storage-facade feature assertion was intentionally
-removed because it tests a core SDK/storage property rather than echo behavior; this component
-still proves zero imports directly by decoding every build.
+independent tests, and caller-owned WIT. The source example's unused storage-facade feature
+assertion was intentionally removed because it tests a core SDK/storage property rather than echo
+behavior.
+
+Components are built and released by the workflows in
+[`provider-workflows`](https://github.com/dekopon-agents/provider-workflows). Releases 0.1.0 to
+0.2.1 were built by this repository's own earlier workflows, and their components embed the
+third-party notices; later builds do not.

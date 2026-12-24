@@ -40,25 +40,36 @@ production hosts must enforce the documented wire/runtime limits.
 
 ## Build and validate
 
-Generated Wasm, checksums, `dist/`, and `target/` are ignored and must never be committed. Builds
-use the checkout's ordinary `target/` and global Cargo/sccache configuration.
+Every Dekopon provider is built, checked and released by the workflows in
+[`provider-workflows`](https://github.com/dekopon-agents/provider-workflows). Its `build.sh` needs
+`rustup`, `jq` and the `wasm-tools` version that repository pins, 1.264.0 today. From this
+repository's root:
 
 ```console
+git clone https://github.com/dekopon-agents/provider-workflows ../provider-workflows
 rustup toolchain install 1.98.1 --profile minimal --component clippy --component rustfmt
-rustup target add wasm32-unknown-unknown --toolchain 1.98.1
-cargo +1.98.1 install wasm-tools --version 1.264.0 --locked
-cargo +1.98.1 install wasmtime-cli --version 48.0.12 --locked
-./scripts/validate.sh
-./scripts/reproducible-build.sh
+cargo install wasm-tools --version 1.264.0 --locked
+../provider-workflows/build.sh
+DEKOPON_PROVIDER_COMPONENT="$PWD/echo-provider.wasm" cargo test --locked --workspace
 ```
 
-`validate.sh` covers formatting, warnings-denied clippy, native tests, MSRV and Wasm checks,
-registry/license/advisory policy, exact copied WIT, zero imports, raw component ABI, FakeBroker
-concurrency, resource ceilings, and exact two-file release layout.
+`build.sh` writes `echo-provider.wasm` and `echo-provider.wasm.sha256` here. Both are ignored, like
+`target/`, and must never be committed. The broker tests load that component and fail when
+`DEKOPON_PROVIDER_COMPONENT` is not set. CI runs the same build and tests, plus:
+
+```console
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo clippy --locked --package dekopon-echo-provider --lib --target wasm32-unknown-unknown -- -D warnings
+cargo deny --all-features check bans licenses sources advisories
+```
+
+To see that the component has no imports, run `wasm-tools component wit echo-provider.wasm`.
+
 See [`PROVENANCE.md`](PROVENANCE.md), [`SECURITY.md`](SECURITY.md), and
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## License
 
-Project-authored source is available under MIT OR Apache-2.0. The component embeds the complete
-distribution-notice bundle in `dekopon.third-party-notices`.
+Project-authored source is available under MIT OR Apache-2.0. Notices for the Rust dependencies
+linked into the component are in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
