@@ -5,10 +5,6 @@ component statically links permissively licensed Rust dependencies. `Cargo.lock 
 for every exact transitive version and crates.io checksum; `cargo deny check licenses` is the
 machine-enforced license inventory.
 
-The release component embeds this file together with `LICENSE-MIT` and `LICENSE-APACHE` in its
-`dekopon.third-party-notices` WebAssembly custom section. Release documentation reproduces that
-complete byte-exact distribution license bundle without adding a third release asset.
-
 ## Dekopon component interface
 
 The component uses `dekopon-provider-sdk 0.13.0`, `dekopon-core 0.13.0`, and
@@ -17,8 +13,7 @@ The component uses `dekopon-provider-sdk 0.13.0`, `dekopon-core 0.13.0`, and
 Apache-2.0 WITH LLVM-exception, Apache-2.0, and/or MIT. The checked component has zero imports.
 
 `dekopon-provider-sdk-testkit 0.13.0`, Tokio, Wasmtime, HTTP-host, and storage-host packages occur
-only in native development/test resolution. They are not linked into `echo-provider.wasm`; the
-component-target dependency-tree and decoded-WIT gates enforce that distinction.
+only in native development/test resolution. They are not linked into `echo-provider.wasm`.
 
 ## Serialization and supporting crates
 
@@ -26,7 +21,7 @@ The component directly pins `serde_json 1.0.157`. Its component graph also inclu
 `serde 1.0.230`, `foldhash 0.2.0`, `unicode-ident 1.0.24`, and other exact transitive packages.
 These are permissively licensed under the allowlist in `deny.toml`, including MIT, Apache-2.0,
 Unicode-3.0, Unlicense, and Zlib. Complete project MIT and Apache-2.0 texts are adjacent source
-files and are embedded verbatim in every release component.
+files.
 
 ## Reproducing the inventory
 
@@ -37,6 +32,4 @@ checksums identified by `Cargo.lock`:
 cargo deny list
 cargo deny check licenses advisories bans sources
 cargo tree --locked --target wasm32-unknown-unknown --edges normal,build
-./scripts/check-third-party-notices.sh Cargo.lock THIRD_PARTY_NOTICES.md
-./scripts/embed-license-bundle.py verify echo-provider.wasm .
 ```

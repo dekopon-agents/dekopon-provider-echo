@@ -17,14 +17,12 @@
 - Replace the `dekopon-run` gates with the `FakeBroker` harness. `dekopon-run` is retired and stops
   at 0.11.1, which would have pinned every host check to a release that requires the deleted
   `idempotency` field. `tests/broker.rs` now covers the direct-host, 1 MiB wire-input, 1 MiB
-  provider-output, and 50M-fuel-headroom gates that `scripts/test-direct-host.sh` and
-  `scripts/test-resource-limits.sh` used to cover; both scripts and `scripts/lib-component.sh` are
-  deleted.
+  provider-output, and 50M-fuel-headroom gates that separate shell scripts used to cover; those
+  scripts are deleted.
 - Generalize the release workflow from the one-shot v0.1.0 transaction to any `v*` tag: the version
   comes from `cargo metadata`, the GHCR and release cardinality checks are scoped to the version
-  being published rather than to the whole package, and `scripts/crate-version.sh` is the single
-  place the version is read from. `scripts/verify-oci-manifest.py` takes the version it is checking
-  as an argument instead of hardcoding it.
+  being published rather than to the whole package, the version is read in a single place, and the
+  OCI manifest check takes the version it is checking as an argument instead of hardcoding it.
 
 ## 0.1.0 - Unreleased
 
