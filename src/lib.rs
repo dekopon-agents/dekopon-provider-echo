@@ -1,52 +1,87 @@
 //! Import-free Dekopon provider for structured echo and Unicode transformations.
 
 use dekopon_provider_sdk::{
-    CapabilityId, EffectKind, Provider, ProviderApiVersion, ProviderCapability, ProviderError,
-    ProviderManifest, RiskLevel, export_provider,
+    __wit, CapabilityId, ComponentFailure, ComponentResponse, EffectKind, ProviderApiVersion,
+    ProviderError, RiskLevel,
 };
 use serde_json::{Value, json};
 
+const ECHO: &str = "echo.echo";
+const REVERSE: &str = "echo.reverse";
+const UPCASE: &str = "echo.upcase";
+const DOWNCASE: &str = "echo.downcase";
+const RANSOM_CASE: &str = "echo.ransom-case";
+
 struct EchoProvider;
 
-impl Provider for EchoProvider {
-    fn manifest() -> ProviderManifest {
-        ProviderManifest {
-            api_version: ProviderApiVersion::V1Alpha1,
-            id: "echo".parse().expect("static provider ID is valid"),
-            description: "Echoes structured input and transforms messages".to_owned(),
-            command_words: Vec::new(),
-            capabilities: vec![
-                ProviderCapability {
-                    id: "echo.echo".parse().expect("static capability ID is valid"),
-                    description: "Returns the supplied JSON object unchanged".to_owned(),
-                    effect: EffectKind::ReadOnly,
-                    risk: RiskLevel::Low,
-                    input_schema: json!({
-                        "type": "object",
-                        "additionalProperties": true
-                    }),
+// Provider::manifest cannot return an ID validation error. Emit the fixed IDs directly
+// at the WIT boundary and check the resulting JSON against the SDK's ProviderManifest.
+impl __wit::Guest for EchoProvider {
+    fn describe() -> String {
+        json!({
+            "apiVersion": ProviderApiVersion::V1Alpha1,
+            "id": "echo",
+            "description": "Echoes structured input and transforms messages",
+            "commandWords": [],
+            "capabilities": [
+                {
+                    "id": ECHO,
+                    "description": "Returns the supplied JSON object unchanged",
+                    "effect": EffectKind::ReadOnly,
+                    "risk": RiskLevel::Low,
+                    "inputSchema": {"type": "object", "additionalProperties": true}
                 },
+                message_capability(REVERSE, "Reverses the Unicode scalar values in a message"),
+                message_capability(UPCASE, "Converts a message to Unicode uppercase"),
+                message_capability(DOWNCASE, "Converts a message to Unicode lowercase"),
                 message_capability(
-                    "echo.reverse",
-                    "Reverses the Unicode scalar values in a message",
-                ),
-                message_capability("echo.upcase", "Converts a message to Unicode uppercase"),
-                message_capability("echo.downcase", "Converts a message to Unicode lowercase"),
-                message_capability(
-                    "echo.ransom-case",
+                    RANSOM_CASE,
                     "Alternates message letters between lowercase and uppercase",
                 ),
-            ],
-        }
+            ]
+        })
+        .to_string()
     }
 
+    fn invoke(capability: String, input_json: String) -> String {
+        let response = match invoke_json(&capability, &input_json) {
+            Ok(output) => ComponentResponse::Succeeded { output },
+            Err(error) => ComponentResponse::Failed {
+                error: ComponentFailure {
+                    code: error.code().to_owned(),
+                    message: error.message().to_owned(),
+                },
+            },
+        };
+        serde_json::to_string(&response).unwrap_or_else(|error| {
+            json!({
+                "outcome": "failed",
+                "error": {"code": "serialization-failed", "message": error.to_string()}
+            })
+            .to_string()
+        })
+    }
+}
+
+__wit::export!(EchoProvider with_types_in __wit);
+
+fn invoke_json(capability: &str, input_json: &str) -> Result<Value, ProviderError> {
+    let capability = capability
+        .parse::<CapabilityId>()
+        .map_err(|error| ProviderError::new("invalid-capability", error.to_string()))?;
+    let input = serde_json::from_str(input_json)
+        .map_err(|error| ProviderError::new("invalid-input", error.to_string()))?;
+    EchoProvider::invoke(&capability, input)
+}
+
+impl EchoProvider {
     fn invoke(capability: &CapabilityId, input: Value) -> Result<Value, ProviderError> {
         match capability.as_str() {
-            "echo.echo" => Ok(input),
-            "echo.reverse" => transform_message(input, |message| message.chars().rev().collect()),
-            "echo.upcase" => transform_message(input, str::to_uppercase),
-            "echo.downcase" => transform_message(input, str::to_lowercase),
-            "echo.ransom-case" => transform_message(input, ransom_case),
+            ECHO => Ok(input),
+            REVERSE => transform_message(input, |message| message.chars().rev().collect()),
+            UPCASE => transform_message(input, str::to_uppercase),
+            DOWNCASE => transform_message(input, str::to_lowercase),
+            RANSOM_CASE => transform_message(input, ransom_case),
             _ => Err(ProviderError::new(
                 "unsupported-capability",
                 format!("echo does not implement {capability}"),
@@ -55,19 +90,19 @@ impl Provider for EchoProvider {
     }
 }
 
-fn message_capability(id: &str, description: &str) -> ProviderCapability {
-    ProviderCapability {
-        id: id.parse().expect("static capability ID is valid"),
-        description: description.to_owned(),
-        effect: EffectKind::ReadOnly,
-        risk: RiskLevel::Low,
-        input_schema: json!({
+fn message_capability(id: &str, description: &str) -> Value {
+    json!({
+        "id": id,
+        "description": description,
+        "effect": EffectKind::ReadOnly,
+        "risk": RiskLevel::Low,
+        "inputSchema": {
             "type": "object",
             "properties": {"message": {"type": "string"}},
             "required": ["message"],
             "additionalProperties": false
-        }),
-    }
+        }
+    })
 }
 
 fn transform_message(
@@ -110,11 +145,10 @@ fn ransom_case(message: &str) -> String {
     output
 }
 
-export_provider!(EchoProvider);
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dekopon_provider_sdk::{__wit::Guest, ProviderManifest};
 
     const INVALID_MESSAGE: &str = "input must contain exactly one string field named \"message\"";
 
@@ -128,8 +162,10 @@ mod tests {
     }
 
     #[test]
-    fn manifest_preserves_the_complete_ordered_contract() {
-        let manifest = EchoProvider::manifest();
+    fn manifest_preserves_the_complete_ordered_contract() -> serde_json::Result<()> {
+        let described = EchoProvider::describe();
+        let manifest: ProviderManifest = serde_json::from_str(&described)?;
+        assert_eq!(json!(manifest), serde_json::from_str::<Value>(&described)?);
         assert_eq!(manifest.api_version, ProviderApiVersion::V1Alpha1);
         assert_eq!(manifest.id.as_str(), "echo");
         assert_eq!(
@@ -170,6 +206,43 @@ mod tests {
                 })
             );
         }
+        Ok(())
+    }
+
+    #[test]
+    fn wire_errors_preserve_validation_order_and_cause() -> serde_json::Result<()> {
+        for (id, input, code, message) in [
+            (
+                "",
+                "{",
+                "invalid-capability",
+                "capability identifier must not be empty",
+            ),
+            (
+                "echo.echo",
+                "{",
+                "invalid-input",
+                "EOF while parsing an object at line 1 column 1",
+            ),
+            (
+                "other.read",
+                "{}",
+                "unsupported-capability",
+                "echo does not implement other.read",
+            ),
+        ] {
+            let response = <EchoProvider as Guest>::invoke(id.to_owned(), input.to_owned());
+            assert_eq!(
+                serde_json::from_str::<ComponentResponse>(&response)?,
+                ComponentResponse::Failed {
+                    error: ComponentFailure {
+                        code: code.to_owned(),
+                        message: message.to_owned(),
+                    },
+                }
+            );
+        }
+        Ok(())
     }
 
     #[test]
